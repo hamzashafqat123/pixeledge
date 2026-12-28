@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <!-- Its reply types are used here. The servers themselves run as separate processes. -->
+    <ProjectReference Include="..\PixelEdge.Server\PixelEdge.Server.csproj" />
+  </ItemGroup>
+
+</Project>

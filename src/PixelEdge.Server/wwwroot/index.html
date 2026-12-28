@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PixelEdge - every image variant is made once</title>
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root { --cream: #f1eee8; --ink: #0b0b0b; --muted: #5d5a55; --line: #d8d1c6; --teal: #0e4f4a; --coral: #ff6f5e; --red: #b23222; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--cream); color: var(--ink); font: 15px/1.5 "Inter Tight", system-ui, sans-serif; }
+    main { max-width: 1180px; margin: 0 auto; padding: 32px 24px 56px; }
+    h1, h2 { font-family: "Instrument Serif", Georgia, serif; font-weight: 400; margin: 0; line-height: 1.1; }
+    h1 { font-size: 54px; }
+    h2 { font-size: 28px; }
+    header p { margin: 6px 0 26px; color: var(--muted); max-width: 860px; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 48px; align-items: start; }
+    .samples { display: flex; gap: 10px; margin-bottom: 14px; }
+    .samples button { flex: 1; min-width: 0; padding: 0; border: 0; background: #e4dfd5; aspect-ratio: 3 / 2; border-radius: 4px; overflow: hidden; outline-offset: 3px; }
+    .samples button[aria-pressed=true] { outline: 2px solid var(--teal); }
+    .samples img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .stage { height: 400px; display: grid; place-items: center; background: #e4dfd5; border-radius: 4px; overflow: hidden; }
+    .stage img { max-width: 100%; max-height: 400px; display: block; }
+    .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 24px; margin: 18px 0; }
+    label { font-weight: 500; font-size: 13.5px; }
+    label output { float: right; font-weight: 400; font-variant-numeric: tabular-nums; }
+    input[type=range] { width: 100%; accent-color: var(--teal); margin: 6px 0 0; display: block; }
+    select { width: 100%; margin-top: 4px; font: inherit; font-weight: 400; padding: 6px 8px; border: 1px solid #b9b1a4; border-radius: 5px; background: #faf8f4; color: var(--ink); }
+    dl { display: grid; grid-template-columns: 104px minmax(0, 1fr); margin: 0; border-bottom: 1px solid var(--line); }
+    dt, dd { margin: 0; padding: 6px 0; border-top: 1px solid var(--line); }
+    dt { color: var(--muted); }
+    code { font: 13px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; overflow-wrap: anywhere; }
+    section + section { margin-top: 34px; }
+    section p { color: var(--muted); margin: 6px 0 14px; }
+    button { font: 500 14px "Inter Tight", system-ui, sans-serif; border-radius: 5px; padding: 9px 15px; border: 1px solid var(--teal); background: var(--teal); color: #fff; cursor: pointer; }
+    button:disabled { opacity: .5; cursor: default; }
+    button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--coral); outline-offset: 2px; }
+    .big { font: 60px/1 "Instrument Serif", Georgia, serif; margin: 20px 0 14px; display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+    .big span { font: 15px/1.4 "Inter Tight", system-ui, sans-serif; color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+    th { font-weight: 500; font-size: 13px; color: var(--muted); text-align: right; padding: 4px 0; }
+    td { text-align: right; border-top: 1px solid var(--line); padding: 7px 0; }
+    th:first-child, td:first-child { text-align: left; }
+    .made { color: var(--teal); font-weight: 600; }
+    #error { color: var(--red); margin: 16px 0 0; }
+    #error:empty { display: none; }
+    @media (max-width: 860px) {
+      main { padding: 24px 16px 40px; }
+      .layout { grid-template-columns: minmax(0, 1fr); gap: 36px; }
+      h1 { font-size: 44px; }
+      .stage { height: 260px; }
+      .stage img { max-height: 260px; }
+      .controls { gap: 14px 16px; }
+      td code { font-size: 11.5px; overflow-wrap: normal; white-space: nowrap; letter-spacing: -.03em; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>PixelEdge</h1>
+    <p>Resizes images when they are asked for. Three server processes share one folder, and each size is made only once.</p>
+  </header>
+  <div class="layout">
+    <div>
+      <div class="samples" id="samples"></div>
+      <div class="stage"><img id="picture" alt="The selected image in the chosen size"></div>
+      <div class="controls">
+        <label>Width <output id="w-out"></output><input type="range" id="w" min="16" max="2400" step="8" value="800"></label>
+        <label>Quality <output id="q-out"></output><input type="range" id="q" min="10" max="95" step="5" value="80"></label>
+        <label>Shape<select id="shape"><option value="">Whole picture</option><option value="1">Square, cropped</option><option value="0.4">Banner, cropped</option></select></label>
+        <label>Format<select id="fmt"><option value="auto">Best for this browser</option><option value="webp">WebP</option><option value="jpeg">JPEG</option><option value="png">PNG</option></select></label>
+      </div>
+      <dl>
+        <dt>File</dt><dd><code id="file"></code></dd>
+        <dt>Came from</dt><dd id="via"></dd>
+        <dt>Size</dt><dd id="size"></dd>
+      </dl>
+      <p id="error" role="alert"></p>
+    </div>
+    <div>
+      <section>
+        <h2>300 requests, one render</h2>
+        <p>All for a new variant, sent to the three processes at the same moment.</p>
+        <button id="burst">Send 300 requests</button>
+        <div id="burst-result" aria-live="polite"></div>
+      </section>
+      <section>
+        <h2>Different URLs, same file</h2>
+        <p>Every request is reduced to one canonical name, so these share a single variant.</p>
+        <table><thead><tr><th>Asked for</th><th>File</th></tr></thead><tbody id="same"></tbody></table>
+      </section>
+    </div>
+  </div>
+</main>
+<script>
+  const $ = id => document.getElementById(id);
+  const kb = bytes => bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024)).toLocaleString('en')} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+  let samples = [], chosen, latest = 0, timer, shown;
+
+  async function ask(id, query) {
+    const path = await (await fetch(`/demo/sign/${id}?${query}`)).text();
+    const started = performance.now();
+    // Straight to the server, not to the browser's own cache, so that the page shows what the server does.
+    const response = await fetch(path, { cache: 'no-store', headers: { Accept: 'image/webp,image/*;q=0.8' } });
+    if (!response.ok) throw new Error((await response.json()).detail);
+    const blob = await response.blob();
+    return { blob, ms: performance.now() - started, via: response.headers.get('X-PixelEdge-Via'), file: response.headers.get('X-PixelEdge-Variant') };
+  }
+
+  async function show() {
+    const ticket = ++latest;
+    const query = new URLSearchParams({ w: $('w').value, q: $('q').value, fmt: $('fmt').value });
+    if ($('shape').value) { query.set('h', Math.max(1, Math.round($('w').value * $('shape').value))); query.set('fit', 'cover'); }
+    try {
+      const answer = await ask(chosen.id, query);
+      if (ticket !== latest) return;
+      if (shown) URL.revokeObjectURL(shown);
+      $('picture').src = shown = URL.createObjectURL(answer.blob);
+      $('file').textContent = answer.file;
+      $('via').textContent = { render: 'A new render', join: 'A render that was already running', hit: 'The store' }[answer.via] + `, in ${Math.round(answer.ms)} ms`;
+      $('size').textContent = `${kb(answer.blob.size)}. The original has ${kb(chosen.bytes)}.`;
+      $('error').textContent = '';
+    } catch (e) { if (ticket === latest) $('error').textContent = e.message || 'The server is not answering.'; }
+  }
+
+  function changed() {
+    $('w-out').textContent = `${$('w').value} px`;
+    $('q-out').textContent = $('fmt').value === 'png' ? 'lossless' : $('q').value;
+    $('q').disabled = $('fmt').value === 'png';
+    clearTimeout(timer);
+    timer = setTimeout(show, 120);
+  }
+
+  function choose(sample) {
+    chosen = sample;
+    for (const button of $('samples').children) button.setAttribute('aria-pressed', button.dataset.id === sample.id);
+    changed();
+  }
+
+  async function sameFile() {
+    const asked = ['w=640&fmt=webp', 'fmt=webp&w=640&q=80', 'w=320&dpr=2&fmt=webp', 'w=500&fmt=webp', 'h=427&fmt=webp'];
+    const rows = await Promise.all(asked.map(async query => [query, (await ask(samples[0].id, query)).file]));
+    $('same').innerHTML = rows.map(([query, file]) => `<tr><td><code>${query.replaceAll('&', '&amp;')}</code></td><td><code>${file}</code></td></tr>`).join('');
+  }
+
+  $('burst').onclick = async () => {
+    $('burst').disabled = true;
+    try {
+      const response = await fetch('/demo/burst', { method: 'POST' });
+      if (!response.ok) throw new Error((await response.json()).detail);
+      const r = await response.json();
+      $('burst-result').innerHTML = `<div class="big">${r.renders}<span>${r.renders === 1 ? 'render' : 'renders'} for ${r.answered} answers${r.answered < r.requests ? ` of ${r.requests}` : ''},<br>${r.differentAnswers === 1 ? 'all with the same bytes' : `${r.differentAnswers} different`}, the last after ${Math.round(r.milliseconds)} ms</span></div>
+        <table><thead><tr><th>Process</th><th>Answers</th><th>Renders</th></tr></thead><tbody>${r.nodes.map(n =>
+          `<tr><td>${n.node}</td><td>${n.requests}</td><td class="${n.renders ? 'made' : ''}">${n.renders}</td></tr>`).join('')}</tbody></table>
+        <p style="margin-top:12px"><code>${r.variant}</code></p>`;
+      $('error').textContent = '';
+    } catch (e) { $('error').textContent = e.message || 'The server is not answering.'; }
+    $('burst').disabled = false;
+  };
+
+  for (const id of ['w', 'q', 'shape', 'fmt']) $(id).oninput = changed;
+  (async () => {
+    try {
+      samples = await (await fetch('/demo/samples')).json();
+      for (const sample of samples) {
+        const button = Object.assign(document.createElement('button'), { title: sample.name });
+        button.dataset.id = sample.id;
+        button.onclick = () => choose(sample);
+        const image = Object.assign(new Image(), { alt: sample.name, src: await (await fetch(`/demo/sign/${sample.id}?w=240`)).text() });
+        button.append(image);
+        $('samples').append(button);
+      }
+      choose(samples[0]);
+      await sameFile();
+    } catch { $('error').textContent = 'The server is not answering.'; }
+  })();
+</script>
+</body>
+</html>

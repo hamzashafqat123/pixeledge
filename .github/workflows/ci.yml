@@ -1,0 +1,94 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Restore
+        run: dotnet restore PixelEdge.sln
+      - name: Lint (dotnet format)
+        run: dotnet format PixelEdge.sln --verify-no-changes --no-restore
+      - name: Build
+        run: dotnet build PixelEdge.sln -c Release --no-restore
+      - name: Canonical form, store, coordination and image tests
+        run: dotnet test tests/PixelEdge.Tests -c Release --no-build
+      - name: Real processes on one store
+        run: dotnet test tests/PixelEdge.ProcessTests -c Release --no-build
+      - name: One-render and crash tests, three more times
+        run: for i in $(seq 3); do dotnet test tests/PixelEdge.ProcessTests -c Release --no-build --filter "OneRenderTests|CrashTests" || exit 1; done
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: test
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start two servers on one volume
+        run: |
+          cp .env.example .env
+          docker compose up --build --detach --wait --wait-timeout 300
+      - name: 200 requests over two containers cause one render
+        run: |
+          renders() { for port in 8205 8215; do curl -fsS http://127.0.0.1:$port/status | jq .stats.renders; done | jq -s add; }
+          id=$(curl -fsS http://127.0.0.1:8205/demo/samples | jq -r '.[0].id')
+          path=$(curl -fsS "http://127.0.0.1:8205/demo/sign/$id?w=1200&fmt=webp")
+          before=$(renders)
+          mkdir burst
+          seq 200 | P="$path" xargs -P 50 -I{} bash -c 'curl -fsS -o burst/{} "http://127.0.0.1:$((8205 + {} % 2 * 10))$P"'
+          test "$(ls burst | wc -l)" = 200
+          test "$(sha256sum burst/* | cut -d' ' -f1 | sort -u | wc -l)" = 1
+          file burst/1 | grep -i 'web/p'
+          test $(($(renders) - before)) = 1
+      - name: A signature made with openssl, and an upload to the server without the demo
+        run: |
+          . ./.env
+          curl -fsS "http://127.0.0.1:8205$(curl -fsS "http://127.0.0.1:8205/demo/sign/$(curl -fsS http://127.0.0.1:8205/demo/samples | jq -r '.[0].id')?w=320&fmt=png")" -o small.png
+          id=$(curl -fsS -H "Authorization: Bearer $PIXELEDGE_UPLOAD_KEY" -H 'Content-Type: image/png' --data-binary @small.png http://127.0.0.1:8215/originals | jq -r .id)
+          test "$id" = "$(sha256sum small.png | cut -d' ' -f1)"
+          sig=$(printf '%s\n%s' "$id" 'fmt=jpeg&w=64' | openssl dgst -sha256 -hmac "$PIXELEDGE_SIGNING_KEY" -r | cut -d' ' -f1)
+          curl -fsS "http://127.0.0.1:8205/i/$id?w=64&fmt=jpeg&sig=$sig" -o tiny.jpg
+          file tiny.jpg | grep 'JPEG image data.*64x43'
+          test "$(curl -sS -o /dev/null -w '%{http_code}' "http://127.0.0.1:8205/i/$id?w=65&fmt=jpeg&sig=$sig")" = 403
+      - name: One container is killed while both are rendering
+        run: |
+          id=$(curl -fsS http://127.0.0.1:8205/demo/samples | jq -r '.[1].id')
+          for i in $(seq 0 79); do curl -fsS "http://127.0.0.1:8205/demo/sign/$id?w=1200&h=$((500 + i))&fit=cover&fmt=webp"; echo; done > paths
+          mkdir storm
+          cat > get.sh <<'EOF'
+          # Whatever arrives as a success must have the hash that its ETag names.
+          name=$(echo "$2" | sha256sum | cut -c1-16)-$1
+          if curl -fsS -D "storm/$name.head" -o "storm/$name" "http://127.0.0.1:$1$2" 2> /dev/null; then
+            tag=$(tr -d '\r"' < "storm/$name.head" | awk 'tolower($1) == "etag:" {print $2}')
+            test "$tag" = "$(sha256sum "storm/$name" | cut -d' ' -f1)" && echo "$1 good" || echo "$1 CORRUPT"
+          else
+            echo "$1 error"
+          fi
+          EOF
+          (awk '{print 8215, $0; print 8205, $0}' paths | xargs -P 8 -L 1 bash get.sh > results) &
+          until [ "$(grep -c 'good' results 2> /dev/null)" -ge 20 ]; do sleep 0.1; done
+          docker compose kill server-1
+          wait
+          sort results | uniq -c
+          test "$(grep -c '8215 good' results)" = 80
+          grep -q '8205 error' results
+          ! grep CORRUPT results
+      - name: A restarted container serves what the other one made
+        run: |
+          docker compose up --detach --no-recreate --wait --wait-timeout 120
+          curl -fsS -o /dev/null -D - "http://127.0.0.1:8205$(tail -1 paths)" | tr -d '\r' | tee /dev/stderr | grep -i '^x-pixeledge-via: hit'
+      - name: Logs
+        if: always()
+        run: docker compose logs --tail 40

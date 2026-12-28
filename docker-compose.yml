@@ -1,0 +1,39 @@
+# Two servers, each in its own container, with one volume between them. Try: docker compose kill server-1
+# The first one also serves the demo page. It signs URLs for anyone, so this file is for trying things out.
+x-server: &server
+  build: .
+  image: pixeledge
+  restart: "no"
+  volumes: ["store:/data"]
+  healthcheck:
+    # The runtime image has no curl. Bash can open the connection itself.
+    test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '200 OK' <&3"]
+    interval: 3s
+    timeout: 5s
+    retries: 40
+
+x-settings: &settings
+  PixelEdge__SigningKey: "${PIXELEDGE_SIGNING_KEY:?Copy .env.example to .env first}"
+  PixelEdge__UploadKey: "${PIXELEDGE_UPLOAD_KEY:?Copy .env.example to .env first}"
+  PixelEdge__MaxRenders: "${PIXELEDGE_MAX_RENDERS:-2}"
+  PixelEdge__VariantBytes: "${PIXELEDGE_VARIANT_BYTES:-536870912}"
+
+services:
+  server-1:
+    <<: *server
+    environment:
+      <<: *settings
+      PixelEdge__Name: server-1
+      PixelEdge__Demo: "true"
+      PixelEdge__DemoPeers: http://server-2:8080
+    ports: ["127.0.0.1:8205:8080"]
+
+  server-2:
+    <<: *server
+    environment:
+      <<: *settings
+      PixelEdge__Name: server-2
+    ports: ["127.0.0.1:8215:8080"]
+
+volumes:
+  store:

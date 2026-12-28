@@ -1,0 +1,57 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{5EE265D8-D119-4D90-91AC-DF682CB43816}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PixelEdge.Core", "src\PixelEdge.Core\PixelEdge.Core.csproj", "{C0F40D09-DB90-4052-8E23-85EA8F6F03A4}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PixelEdge.Server", "src\PixelEdge.Server\PixelEdge.Server.csproj", "{711CD506-D9CB-4A6D-9C0C-16AC251E5F6F}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PixelEdge.Demo", "src\PixelEdge.Demo\PixelEdge.Demo.csproj", "{058EC690-5E69-41D1-9693-4A8564E9FE58}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{099C7DD3-4FA0-4422-BCFD-857D0202C8D4}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PixelEdge.Tests", "tests\PixelEdge.Tests\PixelEdge.Tests.csproj", "{01A6D263-C5B9-4D0F-B2BE-6E4A1C4FCA77}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PixelEdge.ProcessTests", "tests\PixelEdge.ProcessTests\PixelEdge.ProcessTests.csproj", "{F7F4427E-D87B-4534-8790-FB27B1582FAA}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{C0F40D09-DB90-4052-8E23-85EA8F6F03A4}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C0F40D09-DB90-4052-8E23-85EA8F6F03A4}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C0F40D09-DB90-4052-8E23-85EA8F6F03A4}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C0F40D09-DB90-4052-8E23-85EA8F6F03A4}.Release|Any CPU.Build.0 = Release|Any CPU
+		{711CD506-D9CB-4A6D-9C0C-16AC251E5F6F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{711CD506-D9CB-4A6D-9C0C-16AC251E5F6F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{711CD506-D9CB-4A6D-9C0C-16AC251E5F6F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{711CD506-D9CB-4A6D-9C0C-16AC251E5F6F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{058EC690-5E69-41D1-9693-4A8564E9FE58}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{058EC690-5E69-41D1-9693-4A8564E9FE58}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{058EC690-5E69-41D1-9693-4A8564E9FE58}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{058EC690-5E69-41D1-9693-4A8564E9FE58}.Release|Any CPU.Build.0 = Release|Any CPU
+		{01A6D263-C5B9-4D0F-B2BE-6E4A1C4FCA77}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{01A6D263-C5B9-4D0F-B2BE-6E4A1C4FCA77}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{01A6D263-C5B9-4D0F-B2BE-6E4A1C4FCA77}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{01A6D263-C5B9-4D0F-B2BE-6E4A1C4FCA77}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F7F4427E-D87B-4534-8790-FB27B1582FAA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F7F4427E-D87B-4534-8790-FB27B1582FAA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F7F4427E-D87B-4534-8790-FB27B1582FAA}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F7F4427E-D87B-4534-8790-FB27B1582FAA}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{C0F40D09-DB90-4052-8E23-85EA8F6F03A4} = {5EE265D8-D119-4D90-91AC-DF682CB43816}
+		{711CD506-D9CB-4A6D-9C0C-16AC251E5F6F} = {5EE265D8-D119-4D90-91AC-DF682CB43816}
+		{058EC690-5E69-41D1-9693-4A8564E9FE58} = {5EE265D8-D119-4D90-91AC-DF682CB43816}
+		{01A6D263-C5B9-4D0F-B2BE-6E4A1C4FCA77} = {099C7DD3-4FA0-4422-BCFD-857D0202C8D4}
+		{F7F4427E-D87B-4534-8790-FB27B1582FAA} = {099C7DD3-4FA0-4422-BCFD-857D0202C8D4}
+	EndGlobalSection
+EndGlobal
